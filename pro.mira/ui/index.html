@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>医考速记卡</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: var(--background, #f6f7fb);
+      --fg: var(--foreground, #172033);
+      --card: var(--card, #ffffff);
+      --muted: var(--muted-foreground, #667085);
+      --border: var(--border, #e3e7ef);
+      --primary: var(--primary, #2563eb);
+      --primary-fg: var(--primary-foreground, #ffffff);
+      --accent: var(--accent, #eef4ff);
+      --danger: var(--destructive, #dc2626);
+      --ok: #16a34a;
+      --warn: #d97706;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .app { max-width: 780px; margin: 0 auto; padding: 18px 14px 42px; }
+    .topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .topbar h1 { margin: 0; font-size: 20px; line-height: 1.25; }
+    .topbar p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+    .badge { flex: none; padding: 4px 9px; border-radius: 999px; background: var(--accent); color: var(--primary); font-size: 12px; font-weight: 700; }
+    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 5px; margin-bottom: 14px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; }
+    .tab { border: 0; border-radius: 10px; padding: 9px 6px; background: transparent; color: var(--muted); font-weight: 700; }
+    .tab.active { background: var(--primary); color: var(--primary-fg); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+    .muted { color: var(--muted); }
+    .small { font-size: 12px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .row > .grow { flex: 1 1 180px; min-width: 0; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label.field { display: block; margin-bottom: 10px; }
+    label.field span { display: block; margin-bottom: 5px; color: var(--muted); font-size: 12px; font-weight: 700; }
+    input[type="text"], input[type="search"], select, textarea {
+      width: 100%; border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px;
+      background: var(--bg); color: var(--fg); outline: none;
+    }
+    textarea { min-height: 82px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 14%, transparent); }
+    .btn { border: 1px solid var(--border); background: var(--card); color: var(--fg); border-radius: 10px; padding: 9px 12px; font-weight: 700; }
+    .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
+    .btn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, var(--border)); }
+    .btn.ghost { background: transparent; }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .review-meta { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 10px; color: var(--muted); font-size: 12px; }
+    .progress { height: 7px; overflow: hidden; background: var(--border); border-radius: 999px; margin-bottom: 14px; }
+    .progress i { display: block; height: 100%; width: 0; background: var(--primary); border-radius: inherit; transition: width .2s ease; }
+    .flash { min-height: 170px; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+    .flash .front { font-size: 18px; font-weight: 800; white-space: pre-wrap; }
+    .flash .back { border-top: 1px dashed var(--border); padding-top: 12px; white-space: pre-wrap; }
+    .grade-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+    .grade-0 { color: var(--danger); }
+    .grade-1 { color: var(--warn); }
+    .grade-2 { color: var(--ok); }
+    .empty { text-align: center; padding: 30px 16px; }
+    .empty .icon { font-size: 34px; margin-bottom: 8px; }
+    .filters { display: grid; grid-template-columns: 1fr 150px; gap: 10px; margin-bottom: 12px; }
+    .card-item { padding: 13px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); margin-bottom: 10px; }
+    .card-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+    .card-front { font-weight: 800; white-space: pre-wrap; }
+    .card-back { margin-top: 7px; color: var(--muted); white-space: pre-wrap; }
+    .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
+    .tag { display: inline-flex; padding: 2px 8px; border-radius: 999px; background: var(--accent); color: var(--primary); font-size: 11px; font-weight: 700; }
+    .tag.subject { background: color-mix(in srgb, var(--primary) 10%, transparent); }
+    .item-actions { display: flex; gap: 6px; flex: none; }
+    .icon-btn { border: 1px solid var(--border); background: var(--bg); border-radius: 8px; padding: 5px 8px; color: var(--muted); font-size: 12px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; margin-bottom: 12px; }
+    .stat { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 13px 10px; text-align: center; }
+    .stat b { display: block; font-size: 22px; line-height: 1.1; }
+    .stat span { color: var(--muted); font-size: 11px; }
+    .dist-row { display: grid; grid-template-columns: 86px 1fr 38px; gap: 8px; align-items: center; margin: 8px 0; font-size: 12px; }
+    .bar { height: 8px; background: var(--border); border-radius: 999px; overflow: hidden; }
+    .bar i { display: block; height: 100%; background: var(--primary); border-radius: inherit; }
+    .modal-mask { position: fixed; inset: 0; background: rgba(15, 23, 42, .45); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
+    .modal-mask.show { display: flex; }
+    .modal { width: min(680px, 100%); max-height: 86vh; overflow: auto; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 16px; }
+    .modal h3 { margin: 0 0 10px; }
+    .modal textarea { min-height: 220px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; }
+    #toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(12px); background: #111827; color: #fff; padding: 9px 14px; border-radius: 999px; opacity: 0; pointer-events: none; transition: .2s ease; z-index: 20; max-width: calc(100vw - 32px); }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    @media (max-width: 560px) {
+      .app { padding: 14px 10px 34px; }
+      .tabs { grid-template-columns: repeat(2, 1fr); }
+      .grid2, .filters, .stats-grid { grid-template-columns: 1fr; }
+      .grade-row { grid-template-columns: 1fr; }
+      .topbar { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div>
+        <h1>医考速记卡</h1>
+        <p>离线闪卡 · 间隔复习 · 错题复盘，数据仅保存在当前 Mira 空间</p>
+      </div>
+      <span class="badge" id="dueBadge">0 张待复习</span>
+    </header>
+
+    <nav class="tabs" aria-label="功能切换">
+      <button class="tab active" data-tab="review" type="button">复习</button>
+      <button class="tab" data-tab="cards" type="button">卡片</button>
+      <button class="tab" data-tab="stats" type="button">统计</button>
+      <button class="tab" data-tab="data" type="button">数据</button>
+    </nav>
+
+    <section class="panel active" id="panel-review">
+      <div class="card">
+        <div class="review-meta">
+          <span id="reviewProgressText">准备开始</span>
+          <span id="reviewSubject"></span>
+        </div>
+        <div class="progress"><i id="reviewProgressBar"></i></div>
+        <div id="reviewArea"></div>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="startDueBtn" type="button">开始今日复习</button>
+        <button class="btn" id="startAllBtn" type="button">复习全部卡片</button>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-cards">
+      <div class="card">
+        <form id="cardForm">
+          <input type="hidden" id="cardId">
+          <div class="grid2">
+            <label class="field">
+              <span>学科</span>
+              <select id="cardSubject"></select>
+            </label>
+            <label class="field">
+              <span>标签（可选，逗号分隔）</span>
+              <input type="text" id="cardTags" placeholder="如：影像, 肺结核">
+            </label>
+          </div>
+          <label class="field">
+            <span>正面 / 问题</span>
+            <textarea id="cardFront" required placeholder="例如：继发性肺结核好发于哪些部位？"></textarea>
+          </label>
+          <label class="field">
+            <span>背面 / 答案要点</span>
+            <textarea id="cardBack" required placeholder="填写可直接背诵的要点、鉴别或口诀。"></textarea>
+          </label>
+          <div class="row">
+            <button class="btn primary" type="submit" id="saveCardBtn">新增卡片</button>
+            <button class="btn ghost" type="button" id="cancelEditBtn" hidden>取消编辑</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="filters">
+        <input type="search" id="searchInput" placeholder="搜索正面、答案或标签">
+        <select id="subjectFilter"><option value="">全部学科</option></select>
+      </div>
+      <div id="cardList"></div>
+    </section>
+
+    <section class="panel" id="panel-stats">
+      <div class="stats-grid">
+        <div class="stat"><b id="statTotal">0</b><span>总卡片</span></div>
+        <div class="stat"><b id="statDue">0</b><span>待复习</span></div>
+        <div class="stat"><b id="statMastered">0</b><span>已掌握</span></div>
+        <div class="stat"><b id="statTags">0</b><span>标签数</span></div>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 10px;">学科分布</h3>
+        <div id="subjectDist"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 8px;">复习建议</h3>
+        <p class="muted small" style="margin:0;">每天先完成“今日复习”，再把错题或易混点新增为卡片。评分“忘记”的卡片会在当天重新进入队列；“模糊”和“掌握”按 1、3、7、15、30、60 天间隔安排。</p>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-data">
+      <div class="card">
+        <h3 style="margin:0 0 8px;">备份与迁移</h3>
+        <p class="muted small">导出 JSON 可备份全部卡片和复习进度；导入会替换当前数据，建议先导出备份。插件不发起网络请求，也不包含任何账号、Token 或 Cookie。</p>
+        <div class="row">
+          <button class="btn primary" id="exportBtn" type="button">导出 JSON</button>
+          <label class="btn" for="importFile">导入 JSON</label>
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
+          <button class="btn danger" id="resetBtn" type="button">恢复示例数据</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 8px;">使用说明</h3>
+        <ol class="muted small" style="margin:0;padding-left:20px;">
+          <li>在“卡片”页录入考点，正面写问题，背面写可直接背诵的答案。</li>
+          <li>在“复习”页先回忆，再显示答案并按掌握程度评分。</li>
+          <li>用标签区分教材章节、题型、错题来源和易混点。</li>
+          <li>更换设备或空间前，先导出 JSON 备份。</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-mask" id="modalMask" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <h3 id="modalTitle">导出数据</h3>
+      <textarea id="exportText" readonly></textarea>
+      <div class="row" style="justify-content:flex-end;margin-top:10px;">
+        <button class="btn" id="copyExportBtn" type="button">复制内容</button>
+        <button class="btn primary" id="downloadExportBtn" type="button">下载文件</button>
+        <button class="btn ghost" id="closeModalBtn" type="button">关闭</button>
+      </div>
+    </div>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    var STORAGE_KEY = 'med-exam-cards:v1';
+    var SUBJECTS = ['基础医学', '临床医学', '口腔医学', '人文与其他'];
+    var INTERVALS = [1, 3, 7, 15, 30, 60];
+
+    var seedCards = [
+      {
+        subject: '临床医学',
+        tags: ['影像', '呼吸系统'],
+        front: '大叶性肺炎红色肝样变期的主要病理与临床表现是什么？',
+        back: '肺泡腔内大量红细胞、纤维素和少量中性粒细胞；肺组织实变如肝。临床可见高热、咳嗽、咳铁锈色痰，肺部可出现实变体征。'
+      },
+      {
+        subject: '临床医学',
+        tags: ['影像', '肺结核'],
+        front: '继发性肺结核的好发部位和典型 X 线特点是什么？',
+        back: '好发于肺尖、上叶尖后段和下叶背段。X 线常表现为多样态病灶并存，如渗出、增殖、干酪、空洞、纤维化和钙化；慢性纤维空洞型可见厚壁空洞、纤维条索及肺门上提。'
+      },
+      {
+        subject: '基础医学',
+        tags: ['病理生理', '休克'],
+        front: '休克早期代偿期的主要机制和表现有哪些？',
+        back: '交感—肾上腺髓质系统兴奋，儿茶酚胺增加，心率加快、外周血管收缩、血液重新分布，保证心脑灌注；血压可正常或略降，但脉压减小，可伴面色苍白、四肢湿冷、尿量减少。'
+      },
+      {
+        subject: '基础医学',
+        tags: ['药理', '消化'],
+        front: '奥美拉唑抑制胃酸分泌的机制是什么？',
+        back: '奥美拉唑为质子泵抑制剂，在酸性环境中活化后与胃壁细胞 H+-K+-ATP 酶的巯基结合，不可逆抑制质子泵，从而抑制基础胃酸和刺激后的胃酸分泌。'
+      },
+      {
+        subject: '口腔医学',
+        tags: ['牙体牙髓', '根管治疗'],
+        front: '根管治疗的核心目标和基本步骤是什么？',
+        back: '核心是清除根管内感染物质、成形根管、消毒并严密充填，促进根尖周病变愈合。基本步骤包括开髓、根管预备、冲洗消毒、根管充填和冠部修复。'
+      },
+      {
+        subject: '口腔医学',
+        tags: ['外科', '智齿拔除'],
+        front: '拔除下颌阻生智齿前需要重点评估哪些风险？',
+        back: '评估阻生类型、牙根形态、与下牙槽神经管关系、邻牙情况、张口度、感染状态及全身禁忌；重点防范神经损伤、牙根折断、邻牙损伤、出血、干槽症和术后肿胀。'
+      }
+    ];
+
+    var state = { cards: [] };
+    var reviewQueue = [];
+    var currentId = null;
+    var revealed = false;
+    var memoryStore = {};
+    var toastTimer = null;
+
+    function $(id) { return document.getElementById(id); }
+    function nowId() {
+      if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
+      return 'c_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9);
+    }
+    function todayStr() {
+      var d = new Date();
+      var m = String(d.getMonth() + 1).padStart(2, '0');
+      var day = String(d.getDate()).padStart(2, '0');
+      return d.getFullYear() + '-' + m + '-' + day;
+    }
+    function addDays(dateStr, days) {
+      var d = new Date(dateStr + 'T00:00:00');
+      d.setDate(d.getDate() + days);
+      var m = String(d.getMonth() + 1).padStart(2, '0');
+      var day = String(d.getDate()).padStart(2, '0');
+      return d.getFullYear() + '-' + m + '-' + day;
+    }
+    function escapeHtml(value) {
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function toast(message) {
+      var el = $('toast');
+      el.textContent = message;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2200);
+    }
+    function miraSpace() { return window.space || null; }
+    function storageGet(key) {
+      var api = miraSpace();
+      if (api && api.storage && typeof api.storage.get === 'function') return Promise.resolve(api.storage.get(key));
+      return Promise.resolve(Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : null);
+    }
+    function storageSet(key, value) {
+      var api = miraSpace();
+      if (api && api.storage && typeof api.storage.set === 'function') return Promise.resolve(api.storage.set(key, value));
+      memoryStore[key] = value;
+      return Promise.resolve();
+    }
+    function normalizeCard(raw, index) {
+      var c = raw && typeof raw === 'object' ? raw : {};
+      var tags = Array.isArray(c.tags) ? c.tags.map(String) : String(c.tags || '').split(/[,，、]/).map(function (s) { return s.trim(); }).filter(Boolean);
+      return {
+        id: String(c.id || nowId()),
+        subject: SUBJECTS.indexOf(c.subject) >= 0 ? c.subject : SUBJECTS[3],
+        tags: tags.slice(0, 12),
+        front: String(c.front || ''),
+        back: String(c.back || ''),
+        stage: Math.max(0, Math.min(5, Number(c.stage) || 0)),
+        interval: Math.max(0, Number(c.interval) || 0),
+        ease: Math.max(1.3, Math.min(3.2, Number(c.ease) || 2.5)),
+        due: /^\d{4}-\d{2}-\d{2}$/.test(c.due) ? c.due : todayStr(),
+        reps: Math.max(0, Number(c.reps) || 0),
+        lapses: Math.max(0, Number(c.lapses) || 0),
+        createdAt: c.createdAt || new Date().toISOString(),
+        lastReviewed: c.lastReviewed || ''
+      };
+    }
+    function seedState() {
+      var today = todayStr();
+      return {
+        version: 1,
+        cards: seedCards.map(function (c, i) {
+          return normalizeCard(Object.assign({}, c, { id: 'seed-' + (i + 1), due: today, stage: 0, interval: 0 }), i);
+        })
+      };
+    }
+    function save() {
+      return storageSet(STORAGE_KEY, JSON.stringify(state)).catch(function (err) {
+        toast('保存失败：' + (err && err.message ? err.message : '未知错误'));
+      });
+    }
+    function load() {
+      return storageGet(STORAGE_KEY).then(function (raw) {
+        var parsed = null;
+        if (raw) {
+          if (typeof raw === 'string') {
+            try { parsed = JSON.parse(raw); } catch (e) { parsed = null; }
+          } else if (typeof raw === 'object') {
+            parsed = raw;
+          }
+        }
+        if (parsed && Array.isArray(parsed.cards)) {
+          state = { version: 1, cards: parsed.cards.map(normalizeCard) };
+        } else {
+          state = seedState();
+          return save();
+        }
+      }).then(function () {
+        renderAll();
+      }).catch(function () {
+        state = seedState();
+        renderAll();
+      });
+    }
+    function dueCards() {
+      var today = todayStr();
+      return state.cards.filter(function (c) { return c.due <= today; })
+        .sort(function (a, b) { return a.due < b.due ? -1 : a.due > b.due ? 1 : 0; });
+    }
+    function getCard(id) {
+      for (var i = 0; i < state.cards.length; i++) if (state.cards[i].id === id) return state.cards[i];
+      return null;
+    }
+    function allTags() {
+      var set = {};
+      state.cards.forEach(function (c) { c.tags.forEach(function (t) { set[t] = true; }); });
+      return Object.keys(set).sort(function (a, b) { return a.localeCompare(b, 'zh-CN'); });
+    }
+    function fillSubjectSelects() {
+      var options = SUBJECTS.map(function (s) { return '<option value="' + escapeHtml(s) + '">' + escapeHtml(s) + '</option>'; }).join('');
+      $('cardSubject').innerHTML = options;
+      $('subjectFilter').innerHTML = '<option value="">全部学科</option>' + options;
+    }
+    function renderAll() {
+      renderReviewSummary();
+      renderCardList();
+      renderStats();
+      fillSubjectSelects();
+    }
+    function renderReviewSummary() {
+      var due = dueCards().length;
+      $('dueBadge').textContent = due + ' 张待复习';
+      if (!reviewQueue.length && !currentId) {
+        $('reviewProgressText').textContent = due ? '今日有 ' + due + ' 张到期卡片' : '今日复习已完成';
+        $('reviewProgressBar').style.width = '0%';
+        $('reviewSubject').textContent = '';
+        $('reviewArea').innerHTML = '<div class="empty"><div class="icon">✅</div><strong>' + (due ? '准备好开始了吗？' : '暂无到期卡片') + '</strong><div class="muted small">可点击下方按钮开始，或复习全部卡片。</div></div>';
+      }
+    }
+    function startReview(onlyDue) {
+      reviewQueue = (onlyDue ? dueCards() : state.cards.slice()).map(function (c) { return c.id; });
+      if (!reviewQueue.length) {
+        toast('没有可复习的卡片');
+        return;
+      }
+      currentId = reviewQueue.shift();
+      revealed = false;
+      renderCurrentCard();
+    }
+    function renderCurrentCard() {
+      var c = getCard(currentId);
+      if (!c) {
+        currentId = null;
+        revealed = false;
+        renderReviewSummary();
+        return;
+      }
+      var total = reviewQueue.length + 1;
+      var done = total - reviewQueue.length;
+      $('reviewProgressText').textContent = '第 ' + done + ' / ' + total + ' 张';
+      $('reviewProgressBar').style.width = Math.round((done / total) * 100) + '%';
+      $('reviewSubject').textContent = c.subject + (c.tags.length ? ' · ' + c.tags.join(' / ') : '');
+      var html = '<div class="flash">' +
+        '<div class="front">' + escapeHtml(c.front) + '</div>';
+      if (revealed) {
+        html += '<div class="back">' + escapeHtml(c.back) + '</div>' +
+          '<div class="grade-row">' +
+            '<button class="btn grade-0" data-grade="0" type="button">忘记</button>' +
+            '<button class="btn grade-1" data-grade="1" type="button">模糊</button>' +
+            '<button class="btn grade-2" data-grade="2" type="button">掌握</button>' +
+          '</div>';
+      } else {
+        html += '<div class="row"><button class="btn primary" id="revealBtn" type="button">显示答案</button></div>';
+      }
+      html += '</div>';
+      $('reviewArea').innerHTML = html;
+      var revealBtn = $('revealBtn');
+      if (revealBtn) revealBtn.addEventListener('click', function () { revealed = true; renderCurrentCard(); });
+      var gradeButtons = document.querySelectorAll('[data-grade]');
+      Array.prototype.forEach.call(gradeButtons, function (btn) {
+        btn.addEventListener('click', function () { gradeCard(Number(btn.getAttribute('data-grade'))); });
+      });
+    }
+    function gradeCard(grade) {
+      var c = getCard(currentId);
+      if (!c) return;
+      var today = todayStr();
+      c.reps = (Number(c.reps) || 0) + 1;
+      c.lastReviewed = today;
+      if (grade === 0) {
+        c.lapses = (Number(c.lapses) || 0) + 1;
+        c.stage = 0;
+        c.interval = 0;
+        c.due = today;
+        c.ease = Math.max(1.3, (Number(c.ease) || 2.5) - 0.2);
+      } else if (grade === 1) {
+        c.stage = Math.min(5, (Number(c.stage) || 0) + 1);
+        c.interval = c.stage <= 1 ? 1 : Math.max(1, Math.round((Number(c.interval) || 1) * 1.2));
+        c.due = addDays(today, c.interval);
+        c.ease = Math.max(1.3, (Number(c.ease) || 2.5) - 0.05);
+      } else {
+        c.stage = Math.min(5, (Number(c.stage) || 0) + 1);
+        c.interval = INTERVALS[Math.min(c.stage - 1, INTERVALS.length - 1)];
+        c.due = addDays(today, c.interval);
+        c.ease = Math.min(3.2, (Number(c.ease) || 2.5) + 0.08);
+      }
+      save().then(function () {
+        currentId = reviewQueue.shift() || null;
+        revealed = false;
+        renderAll();
+        if (currentId) renderCurrentCard();
+        else toast('本轮复习完成');
+      });
+    }
+    function renderCardList() {
+      var q = $('searchInput').value.trim().toLowerCase();
+      var subject = $('subjectFilter').value;
+      var cards = state.cards.filter(function (c) {
+        if (subject && c.subject !== subject) return false;
+        if (!q) return true;
+        return [c.front, c.back, c.tags.join(' '), c.subject].join('\n').toLowerCase().indexOf(q) >= 0;
+      }).sort(function (a, b) { return (b.createdAt || '').localeCompare(a.createdAt || ''); });
+      if (!cards.length) {
+        $('cardList').innerHTML = '<div class="card empty"><div class="icon">🗂️</div><strong>没有匹配的卡片</strong><div class="muted small">可以新增卡片，或调整搜索和学科筛选。</div></div>';
+        return;
+      }
+      $('cardList').innerHTML = cards.map(function (c) {
+        return '<article class="card-item" data-id="' + escapeHtml(c.id) + '">' +
+          '<div class="card-head"><div class="card-front">' + escapeHtml(c.front) + '</div>' +
+          '<div class="item-actions"><button class="icon-btn" data-action="edit" type="button">编辑</button><button class="icon-btn" data-action="delete" type="button">删除</button></div></div>' +
+          '<div class="card-back">' + escapeHtml(c.back) + '</div>' +
+          '<div class="tags"><span class="tag subject">' + escapeHtml(c.subject) + '</span>' +
+          c.tags.map(function (t) { return '<span class="tag">' + escapeHtml(t) + '</span>'; }).join('') +
+          '<span class="tag">阶段 ' + c.stage + '</span><span class="tag">下次 ' + escapeHtml(c.due) + '</span></div>' +
+        '</article>';
+      }).join('');
+    }
+    function resetForm() {
+      $('cardId').value = '';
+      $('cardFront').value = '';
+      $('cardBack').value = '';
+      $('cardTags').value = '';
+      $('cardSubject').value = SUBJECTS[0];
+      $('saveCardBtn').textContent = '新增卡片';
+      $('cancelEditBtn').hidden = true;
+    }
+    function editCard(id) {
+      var c = getCard(id);
+      if (!c) return;
+      $('cardId').value = c.id;
+      $('cardSubject').value = c.subject;
+      $('cardTags').value = c.tags.join(', ');
+      $('cardFront').value = c.front;
+      $('cardBack').value = c.back;
+      $('saveCardBtn').textContent = '保存修改';
+      $('cancelEditBtn').hidden = false;
+      $('cardFront').focus();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function renderStats() {
+      var due = dueCards().length;
+      var mastered = state.cards.filter(function (c) { return c.stage >= 3; }).length;
+      $('statTotal').textContent = state.cards.length;
+      $('statDue').textContent = due;
+      $('statMastered').textContent = mastered;
+      $('statTags').textContent = allTags().length;
+      var counts = {};
+      SUBJECTS.forEach(function (s) { counts[s] = 0; });
+      state.cards.forEach(function (c) { counts[c.subject] = (counts[c.subject] || 0) + 1; });
+      var max = Math.max(1, Math.max.apply(null, SUBJECTS.map(function (s) { return counts[s]; })));
+      $('subjectDist').innerHTML = SUBJECTS.map(function (s) {
+        return '<div class="dist-row"><span>' + escapeHtml(s) + '</span><div class="bar"><i style="width:' + Math.round(counts[s] / max * 100) + '%"></i></div><b>' + counts[s] + '</b></div>';
+      }).join('');
+    }
+    function exportData() {
+      var payload = { app: 'med-exam-cards', version: 1, exportedAt: new Date().toISOString(), cards: state.cards };
+      var json = JSON.stringify(payload, null, 2);
+      $('exportText').value = json;
+      $('modalMask').classList.add('show');
+      try {
+        var blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'med-exam-cards-backup-' + todayStr() + '.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      } catch (e) {
+        // 某些 Mira 沙箱可能禁止下载，用户仍可从文本框复制。
+      }
+    }
+    function importData(file) {
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
+          var parsed = JSON.parse(String(reader.result || ''));
+          var cards = Array.isArray(parsed) ? parsed : parsed.cards;
+          if (!Array.isArray(cards)) throw new Error('缺少 cards 数组');
+          if (!window.confirm('导入将替换当前全部卡片和进度，确定继续吗？建议先导出备份。')) return;
+          state = { version: 1, cards: cards.map(normalizeCard) };
+          save().then(function () { renderAll(); toast('导入成功，共 ' + state.cards.length + ' 张卡片'); });
+        } catch (err) {
+          toast('导入失败：JSON 格式不正确');
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+    function bindEvents() {
+      document.querySelectorAll('.tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          document.querySelectorAll('.tab').forEach(function (t) { t.classList.remove('active'); });
+          document.querySelectorAll('.panel').forEach(function (p) { p.classList.remove('active'); });
+          tab.classList.add('active');
+          $('panel-' + tab.getAttribute('data-tab')).classList.add('active');
+          if (tab.getAttribute('data-tab') === 'stats') renderStats();
+          if (tab.getAttribute('data-tab') === 'cards') renderCardList();
+        });
+      });
+      $('startDueBtn').addEventListener('click', function () { startReview(true); });
+      $('startAllBtn').addEventListener('click', function () { startReview(false); });
+      $('cardForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var id = $('cardId').value;
+        var payload = {
+          subject: $('cardSubject').value,
+          tags: $('cardTags').value.split(/[,，、]/).map(function (s) { return s.trim(); }).filter(Boolean),
+          front: $('cardFront').value.trim(),
+          back: $('cardBack').value.trim()
+        };
+        if (!payload.front || !payload.back) { toast('正面和背面都不能为空'); return; }
+        if (id) {
+          var c = getCard(id);
+          if (c) Object.assign(c, payload);
+        } else {
+          state.cards.unshift(normalizeCard(Object.assign({ id: nowId(), due: todayStr(), createdAt: new Date().toISOString() }, payload)));
+        }
+        save().then(function () { resetForm(); renderAll(); toast(id ? '已保存修改' : '已新增卡片'); });
+      });
+      $('cancelEditBtn').addEventListener('click', resetForm);
+      $('searchInput').addEventListener('input', renderCardList);
+      $('subjectFilter').addEventListener('change', renderCardList);
+      $('cardList').addEventListener('click', function (e) {
+        var btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        var item = e.target.closest('.card-item');
+        var id = item && item.getAttribute('data-id');
+        if (!id) return;
+        if (btn.getAttribute('data-action') === 'edit') editCard(id);
+        if (btn.getAttribute('data-action') === 'delete') {
+          if (window.confirm('确定删除这张卡片吗？')) {
+            state.cards = state.cards.filter(function (c) { return c.id !== id; });
+            save().then(function () { renderAll(); toast('已删除'); });
+          }
+        }
+      });
+      $('exportBtn').addEventListener('click', exportData);
+      $('importFile').addEventListener('change', function (e) { importData(e.target.files && e.target.files[0]); e.target.value = ''; });
+      $('resetBtn').addEventListener('click', function () {
+        if (window.confirm('将清空当前数据并恢复 6 张示例卡片，确定继续吗？')) {
+          state = seedState();
+          save().then(function () { resetForm(); renderAll(); toast('已恢复示例数据'); });
+        }
+      });
+      $('copyExportBtn').addEventListener('click', function () {
+        var text = $('exportText').value;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () { toast('已复制到剪贴板'); }).catch(function () { $('exportText').select(); });
+        } else {
+          $('exportText').select();
+          document.execCommand('copy');
+          toast('已复制');
+        }
+      });
+      $('downloadExportBtn').addEventListener('click', exportData);
+      $('closeModalBtn').addEventListener('click', function () { $('modalMask').classList.remove('show'); });
+      $('modalMask').addEventListener('click', function (e) { if (e.target === $('modalMask')) $('modalMask').classList.remove('show'); });
+    }
+
+    bindEvents();
+    fillSubjectSelects();
+    load();
+    if (miraSpace() && miraSpace().ui && typeof miraSpace().ui.title === 'function') {
+      try { miraSpace().ui.title('医考速记卡'); } catch (e) {}
+    }
+  })();
+  </script>
+</body>
+</html>

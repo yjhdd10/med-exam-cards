@@ -1,0 +1,33 @@
+{
+  "name": "med-exam-cards",
+  "version": "1.0.0",
+  "displayName": "医考速记卡",
+  "displayNameZh": "医考速记卡",
+  "description": "离线医学考点闪卡、间隔复习与错题复盘插件",
+  "descriptionZh": "面向医学课程复习的离线速记卡：支持自建卡片、标签筛选、间隔重复、掌握度统计和 JSON 导入导出，不联网、不申请敏感权限。",
+  "keywords": [
+    "medical",
+    "study",
+    "flashcards",
+    "spaced-repetition",
+    "offline"
+  ],
+  "extensions": {
+    "pro.mira": {
+      "apiVersion": 1,
+      "category": "productivity",
+      "permissions": [],
+      "contributes": {
+        "apps": [
+          {
+            "id": "exam-cards",
+            "ui": "pro.mira/ui/index.html",
+            "title": "医考速记卡",
+            "titleZh": "医考速记卡",
+            "minWidth": 360
+          }
+        ]
+      }
+    }
+  }
+}
